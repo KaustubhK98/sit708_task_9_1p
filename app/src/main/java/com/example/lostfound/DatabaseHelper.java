@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "lost_found_db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
     private static final String TABLE_ADVERTS = "adverts";
 
     public DatabaseHelper(Context context) {
@@ -20,18 +20,49 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        String query = "CREATE TABLE " + TABLE_ADVERTS + " (" + "id INTEGER PRIMARY KEY AUTOINCREMENT, " + "status TEXT, " + "name TEXT, " + "phone TEXT, " + "description TEXT, " + "category TEXT, " + "date TEXT, " + "location TEXT, " + "imageUri TEXT, " + "timestamp TEXT)";
+        String query = "CREATE TABLE " + TABLE_ADVERTS + " (" + "id INTEGER PRIMARY KEY AUTOINCREMENT, " + "status TEXT, " + "name TEXT, " + "phone TEXT, " + "description TEXT, " + "category TEXT, " + "date TEXT, " + "location TEXT, " + "imageUri TEXT, " + "timestamp TEXT, " + "latitude REAL DEFAULT 0, " + "longitude REAL DEFAULT 0)";
         db.execSQL(query);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_ADVERTS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            addColumnIfMissing(db, "latitude", "REAL DEFAULT 0");
+            addColumnIfMissing(db, "longitude", "REAL DEFAULT 0");
+        }
     }
 
-    public boolean insertAdvert(String status, String name, String phone, String description, String category, String date, String location, String imageUri, String timestamp) {
+    private void addColumnIfMissing(SQLiteDatabase db, String columnName, String columnType) {
+        Cursor cursor = null;
 
+        try {
+            cursor = db.rawQuery("PRAGMA table_info(" + TABLE_ADVERTS + ")", null);
+            boolean exists = false;
+
+            if (cursor.moveToFirst()) {
+                do {
+                    String existingColumn = cursor.getString(cursor.getColumnIndexOrThrow("name"));
+
+                    if (columnName.equals(existingColumn)) {
+                        exists = true;
+                        break;
+                    }
+
+                } while (cursor.moveToNext());
+            }
+
+            if (!exists) {
+                db.execSQL("ALTER TABLE " + TABLE_ADVERTS + " ADD COLUMN " + columnName + " " + columnType);
+            }
+
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+    }
+
+    public boolean insertAdvert(String status, String name, String phone, String description, String category, String date, String location, String imageUri, String timestamp, double latitude, double longitude) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
 
@@ -44,6 +75,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("location", location);
         values.put("imageUri", imageUri);
         values.put("timestamp", timestamp);
+        values.put("latitude", latitude);
+        values.put("longitude", longitude);
 
         long result = db.insert(TABLE_ADVERTS, null, values);
         return result != -1;
@@ -121,11 +154,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean deleteAdvert(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
+
         int result = db.delete(TABLE_ADVERTS, "id = ?", new String[]{String.valueOf(id)});
+
         return result > 0;
     }
 
     private Advert createAdvertFromCursor(Cursor cursor) {
-        return new Advert(cursor.getInt(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(4), cursor.getString(5), cursor.getString(6), cursor.getString(7), cursor.getString(8), cursor.getString(9));
+        return new Advert(cursor.getInt(cursor.getColumnIndexOrThrow("id")), cursor.getString(cursor.getColumnIndexOrThrow("status")), cursor.getString(cursor.getColumnIndexOrThrow("name")), cursor.getString(cursor.getColumnIndexOrThrow("phone")), cursor.getString(cursor.getColumnIndexOrThrow("description")), cursor.getString(cursor.getColumnIndexOrThrow("category")), cursor.getString(cursor.getColumnIndexOrThrow("date")), cursor.getString(cursor.getColumnIndexOrThrow("location")), cursor.getString(cursor.getColumnIndexOrThrow("imageUri")), cursor.getString(cursor.getColumnIndexOrThrow("timestamp")), cursor.getDouble(cursor.getColumnIndexOrThrow("latitude")), cursor.getDouble(cursor.getColumnIndexOrThrow("longitude")));
     }
 }

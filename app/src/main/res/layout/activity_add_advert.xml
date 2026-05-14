@@ -91,8 +91,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Location"
-            android:inputType="text" />
+            android:clickable="true"
+            android:focusable="false"
+            android:hint="Start typing your location"
+            android:inputType="none" />
+
+        <Button
+            android:id="@+id/btnCurrentLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/teal_200"
+            android:text="Get Current Location" />
 
         <ImageView
             android:id="@+id/imgPreview"

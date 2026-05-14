@@ -68,7 +68,13 @@ public class AdvertDetailActivity extends AppCompatActivity {
         txtPhone.setText("Phone: " + advert.getPhone());
         txtDescription.setText("Description: " + advert.getDescription());
         txtDate.setText("Date Lost/Found: " + advert.getDate());
-        txtLocation.setText("Location: " + advert.getLocation());
+
+        String locationText = "Location: " + advert.getLocation();
+        if (advert.hasValidCoordinates()) {
+            locationText += "\nCoordinates: " + advert.getLatitude() + ", " + advert.getLongitude();
+        }
+        txtLocation.setText(locationText);
+
         txtTimestamp.setText("Posted: " + advert.getTimestamp());
 
         if (advert.getImageUri() != null && !advert.getImageUri().isEmpty()) {
